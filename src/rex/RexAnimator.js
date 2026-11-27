@@ -167,7 +167,7 @@ export class RexAnimator {
       B['elbow' + S].rotation.set(-0.2 + 0.1 * sin(t * 1.3 + sgn * 2), 0, 0);
     }
     // 顎: 呼吸に合わせて少し
-    B.jaw.rotation.set(0.015 + 0.01 * idleBreath, 0, 0);
+    B.jaw.rotation.set(0.07 + 0.015 * idleBreath, 0, 0); // 口は少し開けて歯が見える（唇の下に歯）
 
     // ---- 咆哮（上書き）----
     if (roar >= 0) this.applyRoar(roar);
@@ -183,7 +183,7 @@ export class RexAnimator {
     // ため: 首を縮めて頭を少し下げる / 本番: 首を反らして頭を上げる
     const neckPitch = 0.12 * wind - 0.2 * open; // 各首の骨（5 本）
     ['neck1', 'neck2', 'neck3', 'neck4', 'head'].forEach((n) => { B[n].rotation.x += neckPitch - 0.02 * shake; B[n].rotation.y += 0.015 * shake * sin(u * 120); });
-    B.jaw.rotation.x = 0.015 + 0.95 * open + 0.03 * shake;
+    B.jaw.rotation.x = 0.07 + 0.95 * open + 0.03 * shake;
     B.spine1.rotation.x += -0.1 * open + 0.05 * wind;
     B.spine2.rotation.x += -0.12 * open;
     B.spine1.scale.set(1 + 0.05 * (wind + open), 1 + 0.06 * (wind + open), 1 + 0.05 * (wind + open)); // 胸がふくらむ
@@ -200,7 +200,7 @@ export class RexAnimator {
     const jaw = sm(u / 0.3) * (1 - sm((u - 0.38) / 0.1));
     ['neck1', 'neck2', 'neck3', 'neck4'].forEach((n) => { B[n].rotation.x += -0.12 * back + 0.2 * lunge; });
     B.head.rotation.x += -0.15 * back + 0.1 * lunge;
-    B.jaw.rotation.x = 0.015 + 0.8 * jaw;
+    B.jaw.rotation.x = 0.07 + 0.8 * jaw;
     B.spine1.rotation.x += 0.1 * lunge; B.pelvis.rotation.x += 0.06 * lunge;
   }
 }

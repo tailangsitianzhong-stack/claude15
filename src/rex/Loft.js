@@ -69,7 +69,7 @@ export function loft(stations, controlsLen, opt) {
       pos[o + 2] = s.p.z + Rt[i].z * X + Up[i].z * Y;
       uv[(i * R + k) * 2] = (k / radial) * uRep;
       uv[(i * R + k) * 2 + 1] = arc / vScale;
-      const cc = color ? color(th, s.u, i / (N - 1)) : [0.4, 0.33, 0.2];
+      const cc = color ? color(th, s.u, i / (N - 1), { x: pos[o], y: pos[o + 1], z: pos[o + 2] }) : [0.4, 0.33, 0.2]; // 最後の引数 = 頂点の位置（斑の模様に使う）
       col[o] = cc[0]; col[o + 1] = cc[1]; col[o + 2] = cc[2];
       const q = (i * R + k) * 4;
       si[q] = b0.bone; si[q + 1] = b1.bone; sw[q] = 1 - w; sw[q + 1] = w;
@@ -125,4 +125,32 @@ export function mergeGeometries(list) {
   for (const g of list) { for (let i = 0; i < g.index.count; i++) index[io++] = g.index.getX(i) + vo; vo += g.attributes.position.count; }
   out.setIndex(new THREE.BufferAttribute(index, 1));
   return out;
+}
+
+
+// ---- 断面の表面上の点（歯・唇・目などを、皮膚の上に正しく置くため）----
+// 断面列 stations の各断面の座標系（右 R・上 Up）。loft() と同じ作り方
+export function stationFrames(stations, ref = new THREE.Vector3(0, 1, 0)) {
+  const N = stations.length, R = [], Up = [], T = [];
+  for (let i = 0; i < N; i++) {
+    const a = stations[Math.max(0, i - 1)].p, b = stations[Math.min(N - 1, i + 1)].p;
+    const t = new THREE.Vector3().subVectors(b, a).normalize();
+    const r = new THREE.Vector3().crossVectors(ref, t).normalize();
+    R.push(r); Up.push(new THREE.Vector3().crossVectors(t, r).normalize()); T.push(t);
+  }
+  return { R, Up, T };
+}
+// 断面 i の、角度 th（0 = 右、π/2 = 上、-π/2 = 下）の位置。off = 面から外へ（負で内側へ）の距離
+export function surfacePoint(stations, frames, i, th, off = 0) {
+  const s = stations[i], c = Math.cos(th), sn = Math.sin(th), e = 2 / s.n;
+  const X = Math.sign(c) * Math.pow(Math.abs(c), e) * s.a, Y = Math.sign(sn) * Math.pow(Math.abs(sn), e) * s.b + s.oy;
+  const p = stations[i].p.clone().addScaledVector(frames.R[i], X).addScaledVector(frames.Up[i], Y);
+  if (off) { const out = new THREE.Vector3().addScaledVector(frames.R[i], X / s.a).addScaledVector(frames.Up[i], (Y - s.oy) / s.b).normalize(); p.addScaledVector(out, off); }
+  return p;
+}
+// 位置 z に一番近い断面の番号（頭のように、ほぼ +z へ伸びる管用）
+export function nearestStation(stations, z) {
+  let best = 0, d = 1e9;
+  stations.forEach((s, i) => { const k = Math.abs(s.p.z - z); if (k < d) { d = k; best = i; } });
+  return best;
 }
