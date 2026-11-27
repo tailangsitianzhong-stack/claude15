@@ -38,6 +38,20 @@ const CSS = `
   display: grid; place-items: center; transition: transform 0.05s, box-shadow 0.05s; }
 #jump-btn.pressed { transform: translateY(3px) scale(0.94); box-shadow: 0 1px 0 rgba(5, 40, 110, 0.6), 0 2px 6px rgba(0, 0, 0, 0.3); }
 #jump-btn svg { width: 54%; height: 54%; }
+
+/* ティラノ: 変身ボタン（ジャンプの真上）。ティラノの間は、ジャンプの左に 咆哮、その上に 咬みつき */
+.act-btn { position: absolute; width: var(--btn2); height: var(--btn2); border-radius: 50%; pointer-events: auto; touch-action: none;
+  border: 4px solid rgba(255, 255, 255, 0.85); box-sizing: border-box; display: grid; place-items: center;
+  font: 900 calc(var(--btn2) * 0.24) / 1.1 system-ui, sans-serif; color: #fff; text-align: center; letter-spacing: 0.04em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); transition: transform 0.05s, box-shadow 0.05s; }
+.act-btn.pressed { transform: translateY(3px) scale(0.94); }
+.act-btn.hidden { display: none; }
+#xform-btn { right: calc(28px + env(safe-area-inset-right) + var(--btn) + 16px); bottom: calc(26px + env(safe-area-inset-bottom) + var(--btn2) + 14px);
+  background: radial-gradient(circle at 50% 35%, rgba(120, 220, 110, 0.97), rgba(30, 130, 50, 0.97)); box-shadow: 0 4px 0 rgba(8, 60, 20, 0.6), 0 6px 14px rgba(0, 0, 0, 0.3); }
+#roar-btn { right: calc(28px + env(safe-area-inset-right) + var(--btn) + 16px + var(--btn2) + 12px); bottom: calc(26px + env(safe-area-inset-bottom));
+  background: radial-gradient(circle at 50% 35%, rgba(255, 170, 70, 0.97), rgba(210, 80, 20, 0.97)); box-shadow: 0 4px 0 rgba(100, 30, 5, 0.6), 0 6px 14px rgba(0, 0, 0, 0.3); }
+#bite-btn { right: calc(28px + env(safe-area-inset-right) + var(--btn) + 16px + var(--btn2) + 12px); bottom: calc(26px + env(safe-area-inset-bottom) + var(--btn2) + 14px);
+  background: radial-gradient(circle at 50% 35%, rgba(255, 110, 110, 0.97), rgba(190, 30, 40, 0.97)); box-shadow: 0 4px 0 rgba(90, 8, 14, 0.6), 0 6px 14px rgba(0, 0, 0, 0.3); }
 `;
 
 // ジャンプのアイコン（上向きの二重矢印）
@@ -66,7 +80,10 @@ export class TouchControls {
     this.root.classList.add('hidden');
     this.root.innerHTML = `
       <div id="stick-zone"><div id="stick-base"><span id="run-label">RUN</span><div id="stick-knob"></div></div></div>
-      <div id="jump-btn" role="button" aria-label="ジャンプ">${JUMP_SVG}</div>`;
+      <div id="jump-btn" role="button" aria-label="ジャンプ">${JUMP_SVG}</div>
+      <div id="xform-btn" class="act-btn" role="button" aria-label="変身">変身</div>
+      <div id="roar-btn" class="act-btn hidden" role="button" aria-label="咆哮">咆哮</div>
+      <div id="bite-btn" class="act-btn hidden" role="button" aria-label="咬みつき">噛む</div>`;
     document.body.appendChild(this.root);
     this.zone = this.root.querySelector('#stick-zone');
     this.base = this.root.querySelector('#stick-base');
@@ -75,6 +92,8 @@ export class TouchControls {
 
     this.bindStick();
     this.bindJump();
+    this.q = { xform: false, roar: false, bite: false };
+    for (const k of ['xform', 'roar', 'bite']) this.bindAct(k);
     addEventListener('resize', () => this.resize());
     addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
 
@@ -178,6 +197,21 @@ export class TouchControls {
     const j = this.jumpQueued;
     this.jumpQueued = false;
     return j;
+  }
+
+  // 変身・咆哮・咬みつき: 押された記録を、読み取られるまで保持（1 回の押下で 1 回）
+  bindAct(k) {
+    const el = this.root.querySelector(`#${k}-btn`);
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); this.q[k] = true; el.classList.add('pressed'); navigator.vibrate?.(10); });
+    const end = () => el.classList.remove('pressed');
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  take(k) { const v = this.q[k]; this.q[k] = false; return v; }
+  // ティラノの間だけ 咆哮・咬みつきのボタンを出す（変身ボタンは、人の間は「変身」、ティラノの間は「戻る」）
+  setRex(on) {
+    this.root.querySelector('#roar-btn').classList.toggle('hidden', !on);
+    this.root.querySelector('#bite-btn').classList.toggle('hidden', !on);
+    this.root.querySelector('#xform-btn').textContent = on ? '戻る' : '変身';
   }
 
   bindJump() {
